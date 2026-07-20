@@ -1,25 +1,52 @@
 # BuckeyeQuest
 
-BuckeyeQuest is a grade-aware classroom platform that helps teachers generate and review a term plan and daily learning rhythm, then turns student choices in branching reading, math, science, and social-studies journeys into grounded support recommendations.
+**AI-planned learning days that turn student choices into a teacher’s next step.**
 
-Built for OpenAI Build Week — Education.
+BuckeyeQuest is an Education-track project for OpenAI Build Week. It helps elementary teachers turn a grade-level goal into a reviewable term plan and daily learning rhythm, then gives students teacher-assigned interactive missions in reading, math, science, history, and creative lab. As students make branching choices, the teacher receives an evidence-based next step instead of a spreadsheet to interpret.
+
+## The classroom problem
+
+Teachers need support both before class and during class:
+
+1. Before class, they need a workable, grade-appropriate plan they can review and adapt.
+2. During class, they need to know which student needs help next—and why.
+
+BuckeyeQuest connects those moments. A teacher selects a grade, learning goal, standards priorities, subjects, and dates. Students see only their teacher-assigned learning day. Their journey choices feed a grounded teacher view with recommendations, supporting evidence, and optional next challenges that the teacher must approve.
+
+## What the demo includes
+
+- A dedicated **teacher dashboard** with grade controls, Ohio-aligned planning priorities, a full-term planner, lesson details, roster assignments, and a grounded “Ask your class” assistant.
+- A dedicated **student experience** with only teacher-assigned, grade-level subject missions, simple directions, larger text, branching scenarios, and saved progress.
+- A **QR/class-code join flow** that puts a learner into the teacher’s local roster for the demo.
+- **Buckeye Narrator**, which reacts to a learner’s scenario-specific choice in age-appropriate language.
+- A **Journey Tutor** and “Write your own path” moment tied to the student’s current scenario and teacher goal.
+- Teacher-reviewed **AI differentiation**: BuckeyeQuest can suggest a stretch level after strong evidence, but it never changes a student’s grade or level without teacher approval.
+- Local-first persistence, an installable production PWA, deterministic AI fallbacks, and **Reset demo** for a reliable walkthrough.
 
 ## Run locally
 
-Requirements: Node.js 20+.
+**Requirements:** Node.js 20+.
 
 ```bash
+git clone https://github.com/ricky-he2006/BuckeyeQuest.git
+cd BuckeyeQuest
 npm ci
 npm run dev
 ```
 
-Run `npm run dev` to open dedicated local demo windows: the teacher dashboard at [http://localhost:5173/teacher](http://localhost:5173/teacher) and the student experience at [http://localhost:5174/student](http://localhost:5174/student). The QR code works from the same computer in local mode; the dashboard also has an **Open student join page** button for a fast laptop demo. The app works without an API key using deterministic fallback responses. To enable live NVIDIA responses, first copy `.env.example` to a new local file named `.env`, then replace the placeholder key:
+Open these separate local experiences:
 
+- Teacher: [http://localhost:5173/teacher](http://localhost:5173/teacher)
+- Student: [http://localhost:5174/student](http://localhost:5174/student)
+- Demo entry: [http://localhost:5173/demo](http://localhost:5173/demo)
 
-```bash
-npm run build
-npm run demo:local
-```
+Open the teacher dashboard first. It publishes the local classroom; then use **Student view** or the QR/class-code join link to open the learner experience in another tab.
+
+### Live AI is optional
+
+BuckeyeQuest works without an API key: deterministic local fallbacks keep the planner, narrator, tutor, differentiation, and teacher insight paths functional for demo and judging.
+
+To enable live NVIDIA responses, copy the provided template and add your own key locally:
 
 ```bash
 cp .env.example .env
@@ -30,29 +57,72 @@ NVIDIA_API_KEY=your_real_nvidia_key_here
 NVIDIA_MODEL=nvidia/llama-3.3-nemotron-super-49b-v1.5
 ```
 
-Then run `npm run dev`. The `.env` file is ignored by Git. The NVIDIA key is read only by `server.mjs`; it is never sent to the browser bundle. NVIDIA account limits apply directly; local fallback responses keep the demo usable if the provider is unavailable.
+Restart `npm run dev` after changing `.env`. The real `.env` file is ignored by Git and read only by `server.mjs`; it is never included in the browser bundle.
 
-For a phone-ready QR code after deployment, set `VITE_PUBLIC_STUDENT_ORIGIN` to the public site origin before building, for example `https://your-demo.example.com`. Do not include `/student` in that value. The QR code then opens the public student join route instead of `localhost`.
+### Disk-safe local demo mode
 
-Teacher-assistant requests use anonymous labels such as `Student 1` and minimal progress data when calling the external model. The returned recommendation is mapped back to the local roster only in the browser.
+If a development server cannot start because disk space is low, build once and serve the production-style local demo instead:
 
+```bash
+npm run build
+npm run demo:local
+```
 
+Then open [http://localhost:8787/teacher](http://localhost:8787/teacher) and [http://localhost:8787/student](http://localhost:8787/student) in separate tabs.
 
-## Architecture
+## Judge/demo path
 
-- Vite + React + TypeScript frontend.
-- `src/types.ts` defines validated domain shapes for teachers, students, scenarios, choices, active games, and history.
-- `src/store.ts` provides local-first persistence through browser storage.
-- `server.mjs` provides server-side AI endpoints plus validated in-memory classroom endpoints for QR joining and student-progress handoff between the local teacher and student windows.
-- `public/sw.js` provides a network-first, offline fallback cache for production builds. Development mode deliberately avoids registering the service worker so local changes never appear stale.
-- `src/data.ts` contains the seeded classroom, grade-specific curriculum profiles, Ohio-aligned learning priorities, term plans, and grade-filtered journeys.
+1. Open `/teacher` and select **Reset demo**.
+2. Show the grade, teacher goal, planner, weekly units, and a lesson card.
+3. Generate a QR code or select **Student view**, then join as a learner.
+4. In the student tab, choose a teacher-assigned subject mission and make one branching choice.
+5. Show Buckeye Narrator’s response and the saved learning path.
+6. Return to the teacher dashboard and ask: **“Who needs help before tomorrow’s test?”**
+7. Show the cited students, evidence, next actions, and teacher-reviewed differentiation.
 
-## Ohio standards alignment
+The seeded fictional classroom and all grade-specific journeys live in [`src/data.ts`](src/data.ts). Use **Reset demo** before a recording or judging walkthrough to restore the known starting state.
 
-The seeded grade profiles are an MVP alignment layer based on the Ohio Department of Education and Workforce’s official learning-standards content areas: English Language Arts, Mathematics, Science, and Social Studies. The selected grade’s priorities flow through the term plan, daily schedule, AI planner prompt, and journey library. Districts and teachers should review and customize generated plans against their adopted local curriculum before classroom use.
+## Verify the project
 
-Official reference: [Ohio’s Learning Standards](https://education.ohio.gov/Topics/Learning-in-Ohio/OLS-Graphic-Sections/Learning-Standards).
+These commands require no live AI calls:
 
-## Codex and GPT-5.6
+```bash
+npm run build
+node --check server.mjs
+npm run test:smoke
+npm audit --omit=dev --audit-level=high
+```
 
-Codex was used to design and implement the domain model, branching gameplay, local-first/PWA behavior, AI response contracts, validated QR class join, classroom handoff, demo reset flow, and submission documentation. GPT-5.6 and Codex were used during development; NVIDIA's `llama-3.3-nemotron-super-49b-v1.5` powers the optional runtime narrator and teacher-assistant responses.
+`npm run test:smoke` verifies classroom publishing, class joining, student-progress synchronization, and malformed-request rejection. The included GitHub Actions workflow runs these same checks on pushes and pull requests.
+
+## Architecture and safety
+
+- **Frontend:** React, TypeScript, and Vite.
+- **Local data:** `src/data.ts` provides seeded fictional students, grade profiles, Ohio-aligned planning priorities, term plans, and missions. `src/store.ts` persists local progress and reset behavior.
+- **Server:** `server.mjs` validates classroom records and keeps the API key on the local server. It handles narrator, tutor, planner, differentiation, teacher-assistant, class-join, and progress-handoff endpoints.
+- **PWA:** `public/sw.js` uses a network-first offline fallback in production. Development mode does not register the service worker, preventing stale local builds during development.
+- **Privacy:** teacher-assistant requests use anonymous student labels and minimal progress information; the browser maps those labels back to its local roster. Class codes are demo join identifiers, not authentication credentials.
+
+The Ohio alignment is planning support based on the Ohio Department of Education and Workforce’s content areas. Teachers and districts must review generated plans against their adopted local curriculum; BuckeyeQuest does not claim official certification or production student-record compliance.
+
+## How Codex and GPT-5.6 were used
+
+This project was built with **Codex using GPT-5.6** throughout the OpenAI Build Week implementation. Codex and GPT-5.6 accelerated these concrete parts of the work:
+
+1. **Product and domain design:** shaping the teacher, student, scenario, choice, active-game, and history models so one teacher plan can drive grade-appropriate student missions.
+2. **Branching gameplay:** implementing scenario paths, scoring, saved artifacts, narrator replay, journey selection, and per-student progress.
+3. **AI contracts and guardrails:** designing the server-side prompt/response contracts, runtime validation, grounded teacher-assistant outputs, anonymous student labels, and deterministic fallbacks.
+4. **Classroom reliability:** building the QR/class-code handoff, local persistence, resettable demo state, PWA/offline behavior, and a smoke test for the teacher-to-student loop.
+5. **Quality and submission preparation:** improving the component structure, producing the GitHub Actions verification workflow, checking security boundaries, and writing this judge-ready README.
+
+The major human product decisions were to keep the teacher in control, avoid claims of production student-data infrastructure, make each student’s work grade-aware, and ensure the core demo remains usable when a model is unavailable.
+
+**Runtime-model disclosure:** NVIDIA’s `llama-3.3-nemotron-super-49b-v1.5` powers the optional live narrator, tutor, planner, differentiation, and teacher-assistant calls. GPT-5.6 was used to build and refine BuckeyeQuest with Codex; it is not represented as the runtime model.
+
+## Scope boundaries
+
+BuckeyeQuest is a polished local classroom demo. It does **not** claim production authentication, durable multi-device synchronization, FERPA certification, district roster imports, official Ohio curriculum certification, or automatic teacher decision-making.
+
+## License
+
+Released under the [MIT License](LICENSE).
