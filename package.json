@@ -1,0 +1,31 @@
+{
+  "name": "buckeyequest",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run dev:dual",
+    "dev:dual": "concurrently -n api,teacher,student \"node --env-file-if-exists=.env server.mjs\" \"VITE_STUDENT_ORIGIN=http://localhost:5174 VITE_CACHE_DIR=node_modules/.vite-teacher vite --port 5173 --open /teacher\" \"VITE_CACHE_DIR=node_modules/.vite-student vite --port 5174 --open /student\"",
+    "dev:teacher": "concurrently \"node --env-file-if-exists=.env server.mjs\" \"VITE_STUDENT_ORIGIN=http://localhost:5174 VITE_CACHE_DIR=node_modules/.vite-teacher vite --port 5173 --open /teacher\"",
+    "dev:student": "VITE_CACHE_DIR=node_modules/.vite-student vite --port 5174 --open /student",
+    "demo:local": "node --env-file-if-exists=.env server.mjs",
+    "build": "tsc -b && vite build",
+    "test:smoke": "node scripts/smoke-test.mjs",
+    "preview": "vite preview",
+    "server": "node --env-file-if-exists=.env server.mjs"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^4.6.0",
+    "concurrently": "^9.2.0",
+    "typescript": "^5.8.3",
+    "vite": "^7.0.0"
+  }
+}

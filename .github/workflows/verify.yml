@@ -1,0 +1,36 @@
+name: Verify BuckeyeQuest
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Build the app
+        run: npm run build
+
+      - name: Check server syntax
+        run: node --check server.mjs
+
+      - name: Exercise teacher/student handoff
+        run: npm run test:smoke
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
